@@ -209,6 +209,25 @@ impl NativeVirtualList {
         Ok(())
     }
 
+    /// Names the item that shows the row in `container` after the row's root. UI Automation
+    /// reads a list item by its own name, then by its item, which for a lazy row is only a token.
+    pub(super) fn name_row(
+        &self,
+        container: RealizedContainer,
+        row: &native::UIElement,
+    ) -> Result<(), WinUiError> {
+        let property = native::AutomationProperties::NameProperty()?;
+        let held = self.state.held.borrow();
+        if let Some((item, _)) = held.values().find(|(_, realized)| *realized == container) {
+            let name = row
+                .cast::<native::DependencyObject>()?
+                .GetValue(&property)?;
+            item.cast::<native::DependencyObject>()?
+                .SetValue(&property, &name)?;
+        }
+        Ok(())
+    }
+
     pub(super) fn is_grouped(&self) -> bool {
         self.groups.is_some()
     }
@@ -329,6 +348,9 @@ impl ListState {
         container
             .cast::<native::IContentControl>()?
             .SetContent(None::<&IInspectable>)?;
+        container
+            .cast::<native::DependencyObject>()?
+            .ClearValue(&native::AutomationProperties::NameProperty()?)?;
         if self.shells.release(realized)? && report {
             self.queue.queue_realization(RealizationRequest::Recycle {
                 collection: self.collection,

@@ -77,11 +77,15 @@ fn grouped_list_virtualizes_and_regroups() -> Result<()> {
             ],
         )?;
 
+        // A realized row's item follows the row's name.
+        ui.invoke("rename")?;
+        row(ui, "Row 12 renamed")?;
+
         ui.invoke("select-second-due")?;
-        let second = row(ui, "Row 2")?;
+        let second = row(ui, "Row 2 renamed")?;
         ui.selected_list_item("grouped", Some(&second))?;
         // A selection made in the list reports its index across all groups.
-        let eleventh = row(ui, "Row 11")?;
+        let eleventh = row(ui, "Row 11 renamed")?;
         unsafe {
             eleventh
                 .GetCurrentPatternAs::<IUIAutomationSelectionItemPattern>(SELECTION_ITEM_PATTERN)?
@@ -118,7 +122,7 @@ fn grouped_list_virtualizes_and_regroups() -> Result<()> {
             |visible| *visible,
         )?;
         ui.name("list-footer", "End of the list")?;
-        row(ui, "Row 2099")?;
+        row(ui, "Row 2099 renamed")?;
         ui.invoke("report")?;
         let scrolled = rendered(ui, before)? - before;
         assert!(

@@ -358,6 +358,7 @@ impl WinUiAdapter {
         self.virtual_items.remove(&object);
         self.group_headers.remove(&object);
         self.pending_groups.remove(&object);
+        self.realized_rows.remove(&object);
         self.observations
             .retain(|(observed, _), _| *observed != object);
         if let Some(initialization) = self.webview_initializations.borrow_mut().remove(&object) {

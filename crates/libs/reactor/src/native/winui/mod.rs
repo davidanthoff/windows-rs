@@ -594,6 +594,8 @@ pub struct WinUiAdapter {
     group_headers: HashMap<ObjectId, IVector<IInspectable>>,
     /// Grouped lists whose groups wait for the end of the batch, or for a selection write.
     pending_groups: HashSet<ObjectId>,
+    /// The container each realized row is shown in, by row.
+    realized_rows: HashMap<ObjectId, RealizedContainer>,
     observations: HashMap<(ObjectId, u64), ObservationSubscription>,
     webview_initializations: Rc<RefCell<HashMap<ObjectId, WebViewInitialization>>>,
     scroll_requests: Rc<RefCell<HashMap<ObjectId, ScrollRequests>>>,
@@ -634,6 +636,7 @@ impl Default for WinUiAdapter {
             virtual_items: HashMap::new(),
             group_headers: HashMap::new(),
             pending_groups: HashSet::new(),
+            realized_rows: HashMap::new(),
             observations: HashMap::new(),
             webview_initializations: Rc::new(RefCell::new(HashMap::new())),
             scroll_requests: Rc::new(RefCell::new(HashMap::new())),

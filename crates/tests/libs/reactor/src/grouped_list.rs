@@ -10,6 +10,8 @@ pub(super) struct GroupedListFixture {
     rest: Vec<u64>,
     show_starred: bool,
     eager: bool,
+    /// Ends each row's name.
+    suffix: &'static str,
     selected: Option<usize>,
     revision: u64,
     rendered: Rc<Cell<usize>>,
@@ -21,6 +23,7 @@ pub(super) enum Message {
     ShowStarred(bool),
     Eager(bool),
     StarTen,
+    Rename,
     ClearStarred,
     SelectSecondDue,
     Selected(Option<usize>),
@@ -38,6 +41,7 @@ impl Component for GroupedListFixture {
             rest: (100..2100).collect(),
             show_starred: true,
             eager: false,
+            suffix: "",
             selected: None,
             revision: 0,
             rendered: Rc::default(),
@@ -55,6 +59,10 @@ impl Component for GroupedListFixture {
             Message::Eager(eager) => {
                 self.eager = eager;
                 self.state = format!("Eager {eager}");
+            }
+            Message::Rename => {
+                self.suffix = " renamed";
+                self.state = "Renamed".to_string();
             }
             Message::StarTen => {
                 if let Some(index) = self.due.iter().position(|row| *row == 10) {
@@ -106,9 +114,14 @@ impl Component for GroupedListFixture {
             {
                 let rows = Rc::clone(&rows);
                 let rendered = Rc::clone(&self.rendered);
+                let suffix = self.suffix;
+                // A row is named by its root, which UI Automation does not show on its own.
                 move |index| -> View {
                     rendered.set(rendered.get() + 1);
-                    TextBlock::new().text(format!("Row {}", rows[index])).into()
+                    StackPanel::new()
+                        .automation_name(format!("Row {}{suffix}", rows[index]))
+                        .children((TextBlock::new().text(format!("Text {}", rows[index])),))
+                        .into()
                 }
             },
         )
@@ -162,6 +175,10 @@ impl Component for GroupedListFixture {
                             .automation_id("lazy")
                             .content("Lazy")
                             .on_click(context.message(Message::Eager(false))),
+                        Button::new()
+                            .automation_id("rename")
+                            .content("Rename")
+                            .on_click(context.message(Message::Rename)),
                         Button::new()
                             .automation_id("star-ten")
                             .content("Star 10")

@@ -48,6 +48,14 @@ impl SharedWinUiAdapter {
                     .borrow_mut()
                     .record_live_regions(&mut live_regions, *object, set, clear);
                 set_properties(state, *object, set, clear, initializing.remove(object))?;
+                if set
+                    .iter()
+                    .map(|property| property.id)
+                    .chain(clear.iter().copied())
+                    .any(|id| id == PropertyId::AutomationName)
+                {
+                    state.borrow().name_realized_row(*object)?;
+                }
             } else {
                 state
                     .borrow_mut()
@@ -217,7 +225,9 @@ impl WinUiAdapter {
                         .get(parent)
                         .ok_or(WinUiError::InvalidObject(*parent))?;
                     items.shells.set_content(*container, Some(&content))?;
+                    items.name_row(*container, &content)?;
                     self.owners.insert(*child, (*parent, *relation));
+                    self.realized_rows.insert(*child, *container);
                 }
                 Mutation::Recycle {
                     parent,
@@ -238,6 +248,7 @@ impl WinUiAdapter {
                             .is_some_and(|(owner, _)| owner == parent)
                     {
                         self.owners.remove(child);
+                        self.realized_rows.remove(child);
                     }
                 }
                 Mutation::Attach {

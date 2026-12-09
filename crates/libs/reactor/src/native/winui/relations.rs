@@ -527,6 +527,19 @@ impl WinUiAdapter {
         Ok(())
     }
 
+    /// Names the list item that shows `row`, a realized row whose automation name changed.
+    pub(super) fn name_realized_row(&self, row: ObjectId) -> Result<(), WinUiError> {
+        let (Some(container), Some((parent, _))) =
+            (self.realized_rows.get(&row), self.owners.get(&row))
+        else {
+            return Ok(());
+        };
+        if let Some(items) = self.virtual_items.get(parent) {
+            items.name_row(*container, &self.ui_element(row)?)?;
+        }
+        Ok(())
+    }
+
     /// Presents the batch's group headers and keys in grouped lists: one list before a property
     /// write, or every pending list at the end of the batch.
     pub(super) fn sync_groups(&mut self, object: Option<ObjectId>) -> Result<(), WinUiError> {

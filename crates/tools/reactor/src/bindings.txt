@@ -260,7 +260,7 @@ Microsoft::UI::Xaml::Hosting::IDesktopWindowXamlSource2::put_ShouldConstrainPopu
 Microsoft::UI::Xaml::IApplication::get_Resources
 Microsoft::UI::Xaml::IApplication3::put_DispatcherShutdownMode
 Microsoft::UI::Xaml::IApplicationOverrides::{}
-Microsoft::UI::Xaml::IDependencyObject::{ClearValue, RegisterPropertyChangedCallback, SetValue, UnregisterPropertyChangedCallback}
+Microsoft::UI::Xaml::IDependencyObject::{ClearValue, GetValue, RegisterPropertyChangedCallback, SetValue, UnregisterPropertyChangedCallback}
 Microsoft::UI::Xaml::IDragEventArgs::{get_DataView, get_DragUIOverride, GetDeferral, put_AcceptedOperation}
 Microsoft::UI::Xaml::IDragOperationDeferral::Complete
 Microsoft::UI::Xaml::IDragUIOverride::{put_Caption, put_IsCaptionVisible}

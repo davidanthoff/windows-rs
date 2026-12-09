@@ -54,6 +54,18 @@ impl NativeVirtualItems {
         })
     }
 
+    /// Names a list's item after the row it shows (`NativeVirtualList::name_row`).
+    pub(super) fn name_row(
+        &self,
+        container: RealizedContainer,
+        row: &native::UIElement,
+    ) -> Result<(), WinUiError> {
+        match &self.host {
+            VirtualHost::List(list) => list.name_row(container, row),
+            VirtualHost::Repeater { .. } => Ok(()),
+        }
+    }
+
     /// Whether the items are a grouped `ListView` source, which `sync_groups` completes.
     pub(super) fn is_grouped_list(&self) -> bool {
         matches!(&self.host, VirtualHost::List(list) if list.is_grouped())
