@@ -18,9 +18,9 @@ pub(super) struct GroupedListFixture {
 
 #[derive(Clone, Debug)]
 pub(super) enum Message {
-    ToggleStarred,
-    ToggleEager,
-    StarFirstDue,
+    ShowStarred(bool),
+    Eager(bool),
+    StarTen,
     ClearStarred,
     SelectSecondDue,
     Selected(Option<usize>),
@@ -48,18 +48,19 @@ impl Component for GroupedListFixture {
     fn update(&mut self, message: Message, _: &ComponentContext<Self>) {
         eprintln!("grouped list update: {message:?}");
         match message {
-            Message::ToggleStarred => {
-                self.show_starred = !self.show_starred;
-                self.state = format!("Starred shown {}", self.show_starred);
+            Message::ShowStarred(show) => {
+                self.show_starred = show;
+                self.state = format!("Starred shown {show}");
             }
-            Message::ToggleEager => {
-                self.eager = !self.eager;
-                self.state = format!("Eager {}", self.eager);
+            Message::Eager(eager) => {
+                self.eager = eager;
+                self.state = format!("Eager {eager}");
             }
-            Message::StarFirstDue => {
-                let row = self.due.remove(0);
-                self.starred.push(row);
-                self.state = format!("Starred {row}");
+            Message::StarTen => {
+                if let Some(index) = self.due.iter().position(|row| *row == 10) {
+                    self.starred.push(self.due.remove(index));
+                }
+                self.state = "Starred 10".to_string();
             }
             Message::ClearStarred => {
                 let cleared = std::mem::take(&mut self.starred);
@@ -134,7 +135,7 @@ impl Component for GroupedListFixture {
             })
             .collect();
         context.window_title("Reactor UI fixture: grouped-list");
-        context.window_visuals(WindowVisuals::new().client_size(500.0, 700.0));
+        context.window_visuals(WindowVisuals::new().client_size(900.0, 700.0));
         Grid::new()
             .rows([GridLength::Auto, GridLength::Auto, GridLength::Star(1.0)])
             .margin(20.0)
@@ -146,17 +147,25 @@ impl Component for GroupedListFixture {
                     .grid_row(1)
                     .children((
                         Button::new()
-                            .automation_id("toggle-starred")
-                            .content("Toggle starred")
-                            .on_click(context.message(Message::ToggleStarred)),
+                            .automation_id("hide-starred")
+                            .content("Hide starred")
+                            .on_click(context.message(Message::ShowStarred(false))),
                         Button::new()
-                            .automation_id("toggle-eager")
+                            .automation_id("show-starred")
+                            .content("Show starred")
+                            .on_click(context.message(Message::ShowStarred(true))),
+                        Button::new()
+                            .automation_id("eager")
                             .content("Eager")
-                            .on_click(context.message(Message::ToggleEager)),
+                            .on_click(context.message(Message::Eager(true))),
                         Button::new()
-                            .automation_id("star-first-due")
-                            .content("Star first due")
-                            .on_click(context.message(Message::StarFirstDue)),
+                            .automation_id("lazy")
+                            .content("Lazy")
+                            .on_click(context.message(Message::Eager(false))),
+                        Button::new()
+                            .automation_id("star-ten")
+                            .content("Star 10")
+                            .on_click(context.message(Message::StarTen)),
                         Button::new()
                             .automation_id("select-second-due")
                             .content("Select")

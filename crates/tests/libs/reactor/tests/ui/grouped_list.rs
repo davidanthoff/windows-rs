@@ -24,7 +24,7 @@ fn grouped_list_virtualizes_and_regroups() -> Result<()> {
         assert!(mounted < 400, "{mounted} of 2005 rows rendered");
 
         // Switching to eager items and back replaces the control.
-        ui.invoke("toggle-eager")?;
+        ui.invoke("eager")?;
         let list = ui.element("grouped")?;
         ui.wait(
             "\"grouped\" shows eager item \"Item 11\"",
@@ -41,7 +41,7 @@ fn grouped_list_virtualizes_and_regroups() -> Result<()> {
             },
             |found| *found,
         )?;
-        ui.invoke("toggle-eager")?;
+        ui.invoke("lazy")?;
         groups(
             ui,
             &[
@@ -50,7 +50,7 @@ fn grouped_list_virtualizes_and_regroups() -> Result<()> {
             ],
         )?;
 
-        ui.invoke("toggle-starred")?;
+        ui.invoke("hide-starred")?;
         groups(
             ui,
             &[
@@ -58,8 +58,8 @@ fn grouped_list_virtualizes_and_regroups() -> Result<()> {
                 ("Next actions", &["Row 100", "Row 101"]),
             ],
         )?;
-        ui.invoke("toggle-starred")?;
-        ui.invoke("star-first-due")?;
+        ui.invoke("show-starred")?;
+        ui.invoke("star-ten")?;
         groups(
             ui,
             &[
