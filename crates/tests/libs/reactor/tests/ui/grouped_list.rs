@@ -19,6 +19,8 @@ fn grouped_list_virtualizes_and_regroups() -> Result<()> {
                 ("Due", &["Row 10", "Row 11", "Row 12"]),
             ],
         )?;
+        // A row draws its own content, not the item that stands for it.
+        shows_text(ui, "Row 1", "Text 1")?;
         ui.invoke("report")?;
         let mounted = rendered(ui, 0)?;
         assert!(mounted < 400, "{mounted} of 2005 rows rendered");
@@ -219,6 +221,28 @@ fn row(ui: &Automation, name: &str) -> Result<IUIAutomationElement> {
         Option::is_some,
     )?;
     Ok(found.unwrap())
+}
+
+/// Waits until the row named `name` shows a text that reads `text` with a nonzero size.
+fn shows_text(ui: &Automation, name: &str, text: &str) -> Result<()> {
+    let item = row(ui, name)?;
+    ui.wait(
+        &format!("row {name:?} shows {text:?}"),
+        || unsafe {
+            let all = ui.client.CreateTrueCondition()?;
+            let parts = item.FindAll(TreeScope_Descendants, &all)?;
+            for index in 0..parts.Length()? {
+                let part = parts.GetElement(index)?;
+                if part.CurrentControlType()? == TEXT && part.CurrentName()? == text {
+                    let bounds = part.CurrentBoundingRectangle()?;
+                    return Ok(bounds.right > bounds.left && bounds.bottom > bounds.top);
+                }
+            }
+            Ok(false)
+        },
+        |shown| *shown,
+    )?;
+    Ok(())
 }
 
 /// Waits for the fixture to report a rendered row count above `previous`.
