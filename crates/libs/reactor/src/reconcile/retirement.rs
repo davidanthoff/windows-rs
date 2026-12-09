@@ -31,41 +31,49 @@ impl Planner<'_> {
                     self.retire(child);
                 }
                 RetainedRelationValue::Many(children) => {
-                    if let Some(items) = virtual_items
-                        .as_ref()
-                        .filter(|items| items.relation == relation.id)
-                    {
-                        let mut containers = items.containers.iter().collect::<Vec<_>>();
-                        containers.sort_unstable_by_key(|(container, realization)| {
-                            (realization.index, container.0)
-                        });
-                        for (container, realization) in containers {
-                            self.mutations.push(Mutation::Recycle {
-                                parent: object,
-                                relation: relation.id,
-                                container: *container,
-                                child: realization.child,
-                            });
-                        }
-                        for child in children.into_iter().rev() {
-                            self.retire(child);
-                        }
-                    } else {
-                        for (index, child) in children.into_iter().enumerate().rev() {
-                            self.mutations.push(Mutation::Remove {
-                                parent: object,
-                                relation: relation.id,
-                                child,
-                                index,
-                            });
-                            self.retire(child);
-                        }
-                    }
+                    self.release_children(object, relation.id, children, virtual_items.as_deref());
                 }
                 RetainedRelationValue::One(None) => {}
             }
         }
         self.mutations.push(Mutation::Destroy { object });
         self.retained.remove(object);
+    }
+
+    /// Removes a relation's children from a control that is going away or being replaced. Rows
+    /// realized on demand go back to their containers' pool instead.
+    pub(super) fn release_children(
+        &mut self,
+        object: ObjectId,
+        relation: RelationId,
+        children: Vec<ObjectId>,
+        virtual_items: Option<&RetainedVirtualItems>,
+    ) {
+        if let Some(items) = virtual_items.filter(|items| items.relation == relation) {
+            let mut containers = items.containers.iter().collect::<Vec<_>>();
+            containers
+                .sort_unstable_by_key(|(container, realization)| (realization.index, container.0));
+            for (container, realization) in containers {
+                self.mutations.push(Mutation::Recycle {
+                    parent: object,
+                    relation,
+                    container: *container,
+                    child: realization.child,
+                });
+            }
+            for child in children.into_iter().rev() {
+                self.retire(child);
+            }
+        } else {
+            for (index, child) in children.into_iter().enumerate().rev() {
+                self.mutations.push(Mutation::Remove {
+                    parent: object,
+                    relation,
+                    child,
+                    index,
+                });
+                self.retire(child);
+            }
+        }
     }
 }

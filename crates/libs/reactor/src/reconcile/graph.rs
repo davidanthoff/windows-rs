@@ -222,7 +222,11 @@ impl RetainedGraph {
             }
         }
         for contract in contracts {
-            if contract.realization == Realization::Container && current.virtual_items.is_some() {
+            if current
+                .virtual_items
+                .as_ref()
+                .is_some_and(|items| items.relation == contract.id)
+            {
                 continue;
             }
             let declared = declaration

@@ -23,6 +23,33 @@ fn grouped_list_virtualizes_and_regroups() -> Result<()> {
         let mounted = rendered(ui, 0)?;
         assert!(mounted < 400, "{mounted} of 2005 rows rendered");
 
+        // Switching to eager items and back replaces the control.
+        ui.invoke("toggle-eager")?;
+        let list = ui.element("grouped")?;
+        ui.wait(
+            "\"grouped\" shows eager item \"Item 11\"",
+            || unsafe {
+                let all = ui.client.CreateTrueCondition()?;
+                let parts = list.FindAll(TreeScope_Descendants, &all)?;
+                for index in 0..parts.Length()? {
+                    let part = parts.GetElement(index)?;
+                    if part.CurrentControlType()? == TEXT && part.CurrentName()? == "Item 11" {
+                        return Ok(true);
+                    }
+                }
+                Ok(false)
+            },
+            |found| *found,
+        )?;
+        ui.invoke("toggle-eager")?;
+        groups(
+            ui,
+            &[
+                ("Starred (2)", &["Row 1", "Row 2"]),
+                ("Due", &["Row 10", "Row 11", "Row 12"]),
+            ],
+        )?;
+
         ui.invoke("toggle-starred")?;
         groups(
             ui,

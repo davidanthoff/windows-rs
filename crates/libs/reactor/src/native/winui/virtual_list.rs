@@ -257,15 +257,20 @@ impl NativeVirtualList {
     fn release_all(&self) -> Result<(), WinUiError> {
         let held = std::mem::take(&mut *self.state.held.borrow_mut());
         for (container, realized) in held.into_values() {
-            self.state.release(&container, realized)?;
+            self.state.release(&container, realized, true)?;
         }
         Ok(())
     }
 }
 
 impl Drop for NativeVirtualList {
+    /// The list's rows were already recycled by the reconciler that is destroying or replacing
+    /// it, so the shells are emptied without reporting them again.
     fn drop(&mut self) {
-        _ = self.release_all();
+        let held = std::mem::take(&mut *self.state.held.borrow_mut());
+        for (container, realized) in held.into_values() {
+            _ = self.state.release(&container, realized, false);
+        }
     }
 }
 
@@ -279,7 +284,7 @@ impl ListState {
         // A container is either recycled or prepared for another row; both end its current row.
         let previous = self.held.borrow_mut().remove(&identity);
         if let Some((previous, realized)) = previous {
-            self.release(&previous, realized)?;
+            self.release(&previous, realized, true)?;
         }
         if args.InRecycleQueue()? {
             return Ok(());
@@ -319,11 +324,12 @@ impl ListState {
         &self,
         container: &native::SelectorItem,
         realized: RealizedContainer,
+        report: bool,
     ) -> windows_core::Result<()> {
         container
             .cast::<native::IContentControl>()?
             .SetContent(None::<&IInspectable>)?;
-        if self.shells.release(realized)? {
+        if self.shells.release(realized)? && report {
             self.queue.queue_realization(RealizationRequest::Recycle {
                 collection: self.collection,
                 container: realized,

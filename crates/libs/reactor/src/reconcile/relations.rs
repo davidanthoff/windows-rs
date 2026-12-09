@@ -1,15 +1,22 @@
 use super::*;
 
 impl Planner<'_> {
+    fn is_virtual_relation(&self, object: ObjectId, relation: RelationId) -> bool {
+        self.retained
+            .get(object)
+            .unwrap()
+            .virtual_items
+            .as_ref()
+            .is_some_and(|items| items.relation == relation)
+    }
+
     pub(super) fn mount_relation(
         &mut self,
         object: ObjectId,
         declaration: &Declaration,
         contract: &RelationContract,
     ) {
-        if contract.realization == Realization::Container
-            && self.retained.get(object).unwrap().virtual_items.is_some()
-        {
+        if self.is_virtual_relation(object, contract.id) {
             return;
         }
         let relation = declaration
@@ -132,9 +139,7 @@ impl Planner<'_> {
         declaration: &Declaration,
         contract: &RelationContract,
     ) {
-        if contract.realization == Realization::Container
-            && self.retained.get(object).unwrap().virtual_items.is_some()
-        {
+        if self.is_virtual_relation(object, contract.id) {
             return;
         }
         let relation = declaration

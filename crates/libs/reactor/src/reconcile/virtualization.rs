@@ -27,8 +27,19 @@ fn virtual_key_indices(keys: &[Key]) -> HashMap<&Key, usize> {
     indices
 }
 
-pub(super) fn retain_virtual_items(declaration: &Declaration) -> Option<Box<RetainedVirtualItems>> {
+/// The relation whose rows this declaration realizes on demand. An object whose kind also has
+/// eager container items, as a `ListView` has its `items`, realizes rows on demand only when it
+/// declares them.
+pub(super) fn declared_virtual_relation(declaration: &Declaration) -> Option<RelationId> {
     let relation = virtual_relation(declaration.kind)?;
+    let optional = relation_contracts(declaration.kind)
+        .iter()
+        .any(|contract| contract.realization == Realization::Container && contract.id != relation);
+    (!optional || declaration.virtual_items.is_some()).then_some(relation)
+}
+
+pub(super) fn retain_virtual_items(declaration: &Declaration) -> Option<Box<RetainedVirtualItems>> {
+    let relation = declared_virtual_relation(declaration)?;
     let declared = declaration
         .virtual_items
         .as_deref()

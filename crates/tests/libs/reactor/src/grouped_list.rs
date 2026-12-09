@@ -2,12 +2,14 @@ use super::*;
 use std::cell::Cell;
 
 /// A ListView over a virtual source split into groups, with a list header and footer. The last
-/// group is large enough that only a fraction of it can be realized.
+/// group is large enough that only a fraction of it can be realized. The list can switch to eager
+/// `items` and back.
 pub(super) struct GroupedListFixture {
     starred: Vec<u64>,
     due: Vec<u64>,
     rest: Vec<u64>,
     show_starred: bool,
+    eager: bool,
     selected: Option<usize>,
     revision: u64,
     rendered: Rc<Cell<usize>>,
@@ -17,6 +19,7 @@ pub(super) struct GroupedListFixture {
 #[derive(Clone, Debug)]
 pub(super) enum Message {
     ToggleStarred,
+    ToggleEager,
     StarFirstDue,
     ClearStarred,
     SelectSecondDue,
@@ -34,6 +37,7 @@ impl Component for GroupedListFixture {
             due: vec![10, 11, 12],
             rest: (100..2100).collect(),
             show_starred: true,
+            eager: false,
             selected: None,
             revision: 0,
             rendered: Rc::default(),
@@ -47,6 +51,10 @@ impl Component for GroupedListFixture {
             Message::ToggleStarred => {
                 self.show_starred = !self.show_starred;
                 self.state = format!("Starred shown {}", self.show_starred);
+            }
+            Message::ToggleEager => {
+                self.eager = !self.eager;
+                self.state = format!("Eager {}", self.eager);
             }
             Message::StarFirstDue => {
                 let row = self.due.remove(0);
@@ -142,6 +150,10 @@ impl Component for GroupedListFixture {
                             .content("Toggle starred")
                             .on_click(context.message(Message::ToggleStarred)),
                         Button::new()
+                            .automation_id("toggle-eager")
+                            .content("Eager")
+                            .on_click(context.message(Message::ToggleEager)),
+                        Button::new()
                             .automation_id("star-first-due")
                             .content("Star first due")
                             .on_click(context.message(Message::StarFirstDue)),
@@ -154,30 +166,46 @@ impl Component for GroupedListFixture {
                             .content("Report")
                             .on_click(context.message(Message::Report)),
                     )),
-                ListView::new()
-                    .automation_id("grouped")
-                    .grid_row(2)
-                    .selection_mode(ListViewSelectionMode::Single)
-                    .selected_index(self.selected)
-                    .on_selection_changed(context.callback(Message::Selected))
-                    .header(
-                        TextBlock::new()
-                            .automation_id("list-header")
-                            .text("Top of the list"),
-                    )
-                    .footer(
-                        TextBlock::new()
-                            .automation_id("list-footer")
-                            .text("End of the list"),
-                    )
-                    .virtual_source(source)
-                    .keyed_group_headers(headers),
+                self.list(context, source, headers),
             ))
             .into()
     }
 }
 
 impl GroupedListFixture {
+    fn list(
+        &self,
+        context: &mut ViewContext<Self>,
+        source: VirtualSource,
+        headers: Vec<KeyedView>,
+    ) -> ListView {
+        let list = ListView::new()
+            .automation_id("grouped")
+            .grid_row(2)
+            .selection_mode(ListViewSelectionMode::Single)
+            .selected_index(self.selected)
+            .on_selection_changed(context.callback(Message::Selected))
+            .header(
+                TextBlock::new()
+                    .automation_id("list-header")
+                    .text("Top of the list"),
+            )
+            .footer(
+                TextBlock::new()
+                    .automation_id("list-footer")
+                    .text("End of the list"),
+            );
+        if self.eager {
+            list.items(
+                self.due
+                    .iter()
+                    .map(|row| DataItem::new(row.to_string(), format!("Item {row}"))),
+            )
+        } else {
+            list.virtual_source(source).keyed_group_headers(headers)
+        }
+    }
+
     fn starred_len(&self) -> usize {
         if self.show_starred {
             self.starred.len()
