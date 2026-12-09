@@ -321,9 +321,11 @@ impl ListState {
                 windows_core::Error::new(native::E_FAIL, "list view prepared an unknown item")
             })?;
         let (realized, element) = self.shells.take()?;
-        container
-            .cast::<native::IContentControl>()?
-            .SetContent(&element)?;
+        let content = container.cast::<native::IContentControl>()?;
+        // The list's template for eager items reaches the container too; it would present the
+        // shell through a text binding and draw an empty row.
+        content.SetContentTemplate(None::<&native::DataTemplate>)?;
+        content.SetContent(&element)?;
         args.SetHandled(true)?;
         self.held
             .borrow_mut()
