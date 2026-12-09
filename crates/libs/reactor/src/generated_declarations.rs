@@ -3389,6 +3389,22 @@ impl ListView {
     }
     enabled_methods!();
     visual_methods!();
+    pub fn row(mut self, key: impl Into<Key>, visual: impl Into<View>) -> Self {
+        self.0 = self.0.virtual_item(RelationId::Rows, keyed(key, visual));
+        self
+    }
+    pub fn rows(mut self, items: impl IntoIterator<Item = KeyedView>) -> Self {
+        self.0 = self
+            .0
+            .virtual_items(RelationId::Rows, VirtualItems::eager(items));
+        self
+    }
+    pub fn virtual_source(mut self, source: VirtualSource) -> Self {
+        self.0 = self
+            .0
+            .virtual_items(RelationId::Rows, VirtualItems::Lazy(source));
+        self
+    }
     /// Rejects values outside this relation's generated type contract.
     ///
     /// ```compile_fail
@@ -3404,6 +3420,61 @@ impl ListView {
                     .map(|child| DeclaredNode::Object(child.0))
                     .collect(),
             )),
+        );
+        self
+    }
+    /// Rejects values outside this relation's generated type contract.
+    ///
+    /// ```compile_fail
+    /// use windows_reactor::*;
+    /// let _ = ListView::new().group_headers([TreeNode::new("node", "Node")]);
+    /// ```
+    pub fn group_headers(mut self, children: impl IntoViews) -> Self {
+        self.0 = self.0.relation(
+            RelationId::GroupHeaders,
+            RelationValue::Many(Rc::new(
+                children
+                    .into_visuals()
+                    .into_iter()
+                    .enumerate()
+                    .map(|(index, child)| child.0.positional_key(index))
+                    .collect(),
+            )),
+        );
+        self
+    }
+    pub fn keyed_group_headers(mut self, children: impl IntoIterator<Item = KeyedView>) -> Self {
+        self.0 = self.0.relation(
+            RelationId::GroupHeaders,
+            RelationValue::Many(Rc::new(
+                children.into_iter().map(|child| child.0.0).collect(),
+            )),
+        );
+        self
+    }
+    /// Rejects values outside this relation's generated type contract.
+    ///
+    /// ```compile_fail
+    /// use windows_reactor::*;
+    /// let _ = ListView::new().header(TreeNode::new("node", "Node"));
+    /// ```
+    pub fn header(mut self, content: impl Into<View>) -> Self {
+        self.0 = self.0.relation(
+            RelationId::Header,
+            RelationValue::One(Some(Rc::new(content.into().0))),
+        );
+        self
+    }
+    /// Rejects values outside this relation's generated type contract.
+    ///
+    /// ```compile_fail
+    /// use windows_reactor::*;
+    /// let _ = ListView::new().footer(TreeNode::new("node", "Node"));
+    /// ```
+    pub fn footer(mut self, content: impl Into<View>) -> Self {
+        self.0 = self.0.relation(
+            RelationId::Footer,
+            RelationValue::One(Some(Rc::new(content.into().0))),
         );
         self
     }

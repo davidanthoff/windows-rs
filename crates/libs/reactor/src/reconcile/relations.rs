@@ -79,7 +79,13 @@ impl Planner<'_> {
             .find(|property| property.id == contract.property);
         let (set, clear): (Rc<[Property]>, Rc<[PropertyId]>) = match declared {
             Some(declared) if items_changed || Some(declared) != previous => {
+                let virtual_rows = self
+                    .retained
+                    .get(object)
+                    .and_then(|retained| retained.virtual_items.as_ref())
+                    .map(|items| items.keys.len());
                 let len = match contract.items {
+                    IndexItems::Relation(_) if let Some(rows) = virtual_rows => rows,
                     IndexItems::Relation(relation) => self
                         .retained
                         .children(object, relation)

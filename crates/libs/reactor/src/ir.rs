@@ -414,6 +414,35 @@ fn validate_object(
         );
     }
 
+    let group_headers = declaration
+        .relations
+        .iter()
+        .find(|relation| relation.id == RelationId::GroupHeaders)
+        .map_or(0, |relation| match &relation.value {
+            RelationValue::Many(children) => children.len(),
+            RelationValue::One(_) => 0,
+        });
+    let groups = declaration
+        .virtual_items
+        .as_ref()
+        .and_then(|virtual_items| virtual_items.items.groups());
+    if let Some(groups) = groups {
+        assert!(
+            declaration.kind == ObjectType::ListView,
+            "only a ListView groups its virtual source"
+        );
+        assert_eq!(
+            group_headers,
+            groups.len(),
+            "a grouped ListView needs one group header per group"
+        );
+    } else {
+        assert_eq!(
+            group_headers, 0,
+            "group headers need a virtual source split with VirtualSource::groups"
+        );
+    }
+
     for relation in declaration.relations.iter() {
         let Some(contract) = relation_contracts(declaration.kind)
             .iter()

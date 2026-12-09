@@ -107,6 +107,7 @@ impl Planner<'_> {
                 object,
                 keys: Arc::clone(&items.tokens),
                 source_revision: items.source_revision,
+                groups: items.items.groups().cloned(),
             });
         }
         for contract in relation_contracts(declaration.kind) {
@@ -182,6 +183,7 @@ impl Planner<'_> {
                 object,
                 keys: Arc::clone(&items.tokens),
                 source_revision: items.source_revision,
+                groups: items.items.groups().cloned(),
             });
         }
         for contract in relation_contracts(declaration.kind) {
@@ -346,12 +348,18 @@ impl Planner<'_> {
             self.mutations
                 .push(Mutation::SetEvents { object, set, clear });
         }
+        let virtual_start = self.mutations.len();
         self.reconcile_virtual_items(object, declaration);
+        // A ListView's index counts its virtual rows when it has them.
+        let rows_changed = self.mutations[virtual_start..].iter().any(|mutation| {
+            matches!(mutation, Mutation::SetVirtualSource { object: changed, .. } if *changed == object)
+        });
         let start = self.mutations.len();
         for contract in relation_contracts(declaration.kind) {
             self.reconcile_relation(object, declaration, contract);
         }
         let items_changed = items_property_changed
+            || rows_changed
             || index_contract(declaration.kind).is_some_and(|contract| {
                 self.mutations[start..]
                     .iter()

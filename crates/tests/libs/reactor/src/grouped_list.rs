@@ -1,0 +1,188 @@
+use super::*;
+use std::cell::Cell;
+
+/// A ListView over a virtual source split into groups, with a list header and footer. The last
+/// group is large enough that only a fraction of it can be realized.
+pub(super) struct GroupedListFixture {
+    starred: Vec<u64>,
+    due: Vec<u64>,
+    rest: Vec<u64>,
+    show_starred: bool,
+    selected: Option<usize>,
+    revision: u64,
+    rendered: Rc<Cell<usize>>,
+    state: String,
+}
+
+#[derive(Clone, Debug)]
+pub(super) enum Message {
+    ToggleStarred,
+    StarFirstDue,
+    ClearStarred,
+    SelectSecondDue,
+    Selected(Option<usize>),
+    Report,
+}
+
+impl Component for GroupedListFixture {
+    type Input = ();
+    type Message = Message;
+
+    fn create(_: &(), _: &ComponentContext<Self>) -> Self {
+        Self {
+            starred: vec![1, 2],
+            due: vec![10, 11, 12],
+            rest: (100..2100).collect(),
+            show_starred: true,
+            selected: None,
+            revision: 0,
+            rendered: Rc::default(),
+            state: "Mounted".to_string(),
+        }
+    }
+
+    fn update(&mut self, message: Message, _: &ComponentContext<Self>) {
+        eprintln!("grouped list update: {message:?}");
+        match message {
+            Message::ToggleStarred => {
+                self.show_starred = !self.show_starred;
+                self.state = format!("Starred shown {}", self.show_starred);
+            }
+            Message::StarFirstDue => {
+                let row = self.due.remove(0);
+                self.starred.push(row);
+                self.state = format!("Starred {row}");
+            }
+            Message::ClearStarred => {
+                let cleared = std::mem::take(&mut self.starred);
+                self.due.splice(0..0, cleared);
+                self.state = "Cleared".to_string();
+            }
+            Message::SelectSecondDue => {
+                self.selected = Some(self.starred_len() + 1);
+                self.state = "Selecting".to_string();
+            }
+            Message::Selected(index) => {
+                self.selected = index;
+                self.state = format!("Selected {index:?}");
+            }
+            Message::Report => {
+                self.state = format!("Rendered {}", self.rendered.get());
+            }
+        }
+        self.revision += 1;
+    }
+
+    fn view(&self, _: &(), context: &mut ViewContext<Self>) -> View {
+        let mut groups = Vec::new();
+        if self.show_starred {
+            groups.push(("starred", &self.starred));
+        }
+        groups.push(("due", &self.due));
+        groups.push(("rest", &self.rest));
+        let rows: Rc<Vec<u64>> = Rc::new(
+            groups
+                .iter()
+                .flat_map(|(_, rows)| rows.iter().copied())
+                .collect(),
+        );
+        let lengths = groups.iter().map(|(_, rows)| rows.len());
+        let source = VirtualSource::new(
+            self.revision,
+            rows.len(),
+            {
+                let rows = Rc::clone(&rows);
+                move |index| Key::from(rows[index])
+            },
+            {
+                let rows = Rc::clone(&rows);
+                let rendered = Rc::clone(&self.rendered);
+                move |index| -> View {
+                    rendered.set(rendered.get() + 1);
+                    TextBlock::new().text(format!("Row {}", rows[index])).into()
+                }
+            },
+        )
+        .groups(lengths);
+        let headers: Vec<_> = groups
+            .iter()
+            .map(|(key, rows)| {
+                let header: View = match *key {
+                    "starred" => StackPanel::new()
+                        .orientation(Orientation::Horizontal)
+                        .spacing(8.0)
+                        .children((
+                            TextBlock::new().text(format!("Starred ({})", rows.len())),
+                            Button::new()
+                                .automation_id("clear-starred")
+                                .content("Clear")
+                                .on_click(context.message(Message::ClearStarred)),
+                        ))
+                        .into(),
+                    "due" => TextBlock::new().text("Due").into(),
+                    _ => TextBlock::new().text("Next actions").into(),
+                };
+                keyed(*key, header)
+            })
+            .collect();
+        context.window_title("Reactor UI fixture: grouped-list");
+        context.window_visuals(WindowVisuals::new().client_size(500.0, 700.0));
+        Grid::new()
+            .rows([GridLength::Auto, GridLength::Auto, GridLength::Star(1.0)])
+            .margin(20.0)
+            .children((
+                TextBlock::new().automation_id("state").text(&self.state),
+                StackPanel::new()
+                    .orientation(Orientation::Horizontal)
+                    .spacing(8.0)
+                    .grid_row(1)
+                    .children((
+                        Button::new()
+                            .automation_id("toggle-starred")
+                            .content("Toggle starred")
+                            .on_click(context.message(Message::ToggleStarred)),
+                        Button::new()
+                            .automation_id("star-first-due")
+                            .content("Star first due")
+                            .on_click(context.message(Message::StarFirstDue)),
+                        Button::new()
+                            .automation_id("select-second-due")
+                            .content("Select")
+                            .on_click(context.message(Message::SelectSecondDue)),
+                        Button::new()
+                            .automation_id("report")
+                            .content("Report")
+                            .on_click(context.message(Message::Report)),
+                    )),
+                ListView::new()
+                    .automation_id("grouped")
+                    .grid_row(2)
+                    .selection_mode(ListViewSelectionMode::Single)
+                    .selected_index(self.selected)
+                    .on_selection_changed(context.callback(Message::Selected))
+                    .header(
+                        TextBlock::new()
+                            .automation_id("list-header")
+                            .text("Top of the list"),
+                    )
+                    .footer(
+                        TextBlock::new()
+                            .automation_id("list-footer")
+                            .text("End of the list"),
+                    )
+                    .virtual_source(source)
+                    .keyed_group_headers(headers),
+            ))
+            .into()
+    }
+}
+
+impl GroupedListFixture {
+    fn starred_len(&self) -> usize {
+        if self.show_starred {
+            self.starred.len()
+        } else {
+            0
+        }
+    }
+}

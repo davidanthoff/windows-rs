@@ -5719,6 +5719,26 @@ impl GeneratedHandle {
                     .SetHeader(None::<&IInspectable>)
                     .map_err(Into::into),
             }),
+            (Self::ListView(object), RelationId::Header) => Some(
+                object
+                    .value
+                    .cast::<native::IListViewBase>()
+                    .map_err(Into::into)
+                    .and_then(|object| match child {
+                        Some(child) => object.SetHeader(child).map_err(Into::into),
+                        None => object.SetHeader(None::<&IInspectable>).map_err(Into::into),
+                    }),
+            ),
+            (Self::ListView(object), RelationId::Footer) => Some(
+                object
+                    .value
+                    .cast::<native::IListViewBase>()
+                    .map_err(Into::into)
+                    .and_then(|object| match child {
+                        Some(child) => object.SetFooter(child).map_err(Into::into),
+                        None => object.SetFooter(None::<&IInspectable>).map_err(Into::into),
+                    }),
+            ),
             (Self::HyperlinkButton(object), RelationId::Content) => Some(
                 object
                     .value

@@ -2284,16 +2284,20 @@ pub fn windows_reactor::ListView::can_drag_items(self, bool) -> Self
 pub fn windows_reactor::ListView::can_reorder_items(self, bool) -> Self
 pub fn windows_reactor::ListView::canvas_left(self, f64) -> Self
 pub fn windows_reactor::ListView::canvas_top(self, f64) -> Self
+pub fn windows_reactor::ListView::footer(self, impl core::convert::Into<windows_reactor::View>) -> Self
 pub fn windows_reactor::ListView::grid_column(self, i32) -> Self
 pub fn windows_reactor::ListView::grid_column_span(self, i32) -> Self
 pub fn windows_reactor::ListView::grid_row(self, i32) -> Self
 pub fn windows_reactor::ListView::grid_row_span(self, i32) -> Self
+pub fn windows_reactor::ListView::group_headers(self, impl windows_reactor::IntoViews) -> Self
+pub fn windows_reactor::ListView::header(self, impl core::convert::Into<windows_reactor::View>) -> Self
 pub fn windows_reactor::ListView::height(self, f64) -> Self
 pub fn windows_reactor::ListView::horizontal_alignment(self, windows_reactor::HorizontalAlignment) -> Self
 pub fn windows_reactor::ListView::is_enabled(self, bool) -> Self
 pub fn windows_reactor::ListView::is_hit_test_visible(self, bool) -> Self
 pub fn windows_reactor::ListView::item_container_transitions(self, impl core::iter::traits::collect::IntoIterator<Item = windows_reactor::ThemeTransition>) -> Self
 pub fn windows_reactor::ListView::items(self, impl core::iter::traits::collect::IntoIterator<Item = windows_reactor::DataItem>) -> Self
+pub fn windows_reactor::ListView::keyed_group_headers(self, impl core::iter::traits::collect::IntoIterator<Item = windows_reactor::KeyedView>) -> Self
 pub fn windows_reactor::ListView::margin(self, impl core::convert::Into<windows_reactor::Thickness>) -> Self
 pub fn windows_reactor::ListView::max_height(self, f64) -> Self
 pub fn windows_reactor::ListView::max_width(self, f64) -> Self
@@ -2309,11 +2313,14 @@ pub fn windows_reactor::ListView::relative_align_left(self) -> Self
 pub fn windows_reactor::ListView::relative_align_right(self) -> Self
 pub fn windows_reactor::ListView::relative_align_top(self) -> Self
 pub fn windows_reactor::ListView::relative_align_vertical_center(self) -> Self
+pub fn windows_reactor::ListView::row(self, impl core::convert::Into<windows_reactor::Key>, impl core::convert::Into<windows_reactor::View>) -> Self
+pub fn windows_reactor::ListView::rows(self, impl core::iter::traits::collect::IntoIterator<Item = windows_reactor::KeyedView>) -> Self
 pub fn windows_reactor::ListView::selected_index(self, impl core::convert::Into<core::option::Option<usize>>) -> Self
 pub fn windows_reactor::ListView::selection_mode(self, windows_reactor::ListViewSelectionMode) -> Self
 pub fn windows_reactor::ListView::transitions<T>(self, T) -> Self where T: core::iter::traits::collect::IntoIterator<Item = windows_reactor::ThemeTransition>
 pub fn windows_reactor::ListView::transitions_optional<T>(self, core::option::Option<T>) -> Self where T: core::iter::traits::collect::IntoIterator<Item = windows_reactor::ThemeTransition>
 pub fn windows_reactor::ListView::vertical_alignment(self, windows_reactor::VerticalAlignment) -> Self
+pub fn windows_reactor::ListView::virtual_source(self, windows_reactor::VirtualSource) -> Self
 pub fn windows_reactor::ListView::width(self, f64) -> Self
 impl core::convert::From<windows_reactor::ListView> for windows_reactor::View
 pub fn windows_reactor::View::from(windows_reactor::ListView) -> Self
@@ -4591,6 +4598,8 @@ pub const windows_reactor::VirtualKey::Y: Self
 pub const windows_reactor::VirtualKey::Z: Self
 pub struct windows_reactor::VirtualSource
 impl windows_reactor::VirtualSource
+pub fn windows_reactor::VirtualSource::group_lengths(&self) -> core::option::Option<&[usize]>
+pub fn windows_reactor::VirtualSource::groups(self, impl core::iter::traits::collect::IntoIterator<Item = usize>) -> Self
 pub fn windows_reactor::VirtualSource::is_empty(&self) -> bool
 pub fn windows_reactor::VirtualSource::key_revision(&self) -> u64
 pub fn windows_reactor::VirtualSource::len(&self) -> usize

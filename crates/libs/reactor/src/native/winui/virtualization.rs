@@ -15,13 +15,57 @@ struct NativeElementFactoryState {
 }
 
 pub(super) struct NativeVirtualItems {
-    _factory: IElementFactory,
-    source: ComObject<NativeVirtualSource>,
+    host: VirtualHost,
     source_revision: Rc<Cell<u64>>,
     pub(super) shells: Rc<RealizedShells>,
 }
 
+enum VirtualHost {
+    Repeater {
+        _factory: IElementFactory,
+        source: ComObject<NativeVirtualSource>,
+    },
+    List(NativeVirtualList),
+}
+
 impl NativeVirtualItems {
+    pub(super) fn for_list(
+        list: &native::ListView,
+        collection: ObjectId,
+        keys: &Arc<Vec<u64>>,
+        groups: Option<&Arc<[usize]>>,
+        source_revision: u64,
+        queue: Rc<NativeEventQueue>,
+    ) -> Result<Self, WinUiError> {
+        let shells = Rc::new(RealizedShells::default());
+        let source_revision = Rc::new(Cell::new(source_revision));
+        let mut list = NativeVirtualList::new(
+            list,
+            collection,
+            queue,
+            Rc::clone(&shells),
+            Rc::clone(&source_revision),
+        )?;
+        list.set_source(keys, groups)?;
+        Ok(Self {
+            host: VirtualHost::List(list),
+            source_revision,
+            shells,
+        })
+    }
+
+    /// Whether the items are a grouped `ListView` source, which `sync_groups` completes.
+    pub(super) fn is_grouped_list(&self) -> bool {
+        matches!(&self.host, VirtualHost::List(list) if list.is_grouped())
+    }
+
+    pub(super) fn sync_groups(&mut self, headers: &[native::UIElement]) -> Result<(), WinUiError> {
+        match &mut self.host {
+            VirtualHost::List(list) => list.sync_groups(headers),
+            VirtualHost::Repeater { .. } => Ok(()),
+        }
+    }
+
     pub(super) fn new(
         repeater: &native::ItemsRepeater,
         collection: ObjectId,
@@ -46,20 +90,26 @@ impl NativeVirtualItems {
         repeater.SetItemTemplate(&factory)?;
         repeater.SetItemsSource(&source_interface)?;
         Ok(Self {
-            _factory: factory,
-            source,
+            host: VirtualHost::Repeater {
+                _factory: factory,
+                source,
+            },
             source_revision,
             shells,
         })
     }
 
     pub(super) fn reset(
-        &self,
+        &mut self,
         keys: &Arc<Vec<u64>>,
+        groups: Option<&Arc<[usize]>>,
         source_revision: u64,
-    ) -> windows_core::Result<()> {
+    ) -> Result<(), WinUiError> {
         self.source_revision.set(source_revision);
-        self.source.set_keys(Arc::clone(keys))
+        match &mut self.host {
+            VirtualHost::Repeater { source, .. } => Ok(source.set_keys(Arc::clone(keys))?),
+            VirtualHost::List(list) => list.set_source(keys, groups),
+        }
     }
 }
 
@@ -194,6 +244,10 @@ impl NativeVirtualSource {
 impl NativeVirtualSource_Impl {
     fn count(&self) -> u32 {
         self.keys.lock().unwrap().len().try_into().unwrap()
+    }
+
+    pub(super) fn current_keys(&self) -> Vec<u64> {
+        self.keys.lock().unwrap().iter().collect()
     }
 
     pub(super) fn position(&self, key: u64) -> Option<usize> {
@@ -594,7 +648,9 @@ impl ShellPool<RealizedShell> {
 }
 
 impl RealizedShells {
-    fn take(&self) -> Result<(RealizedContainer, native::UIElement), windows_core::Error> {
+    pub(super) fn take(
+        &self,
+    ) -> Result<(RealizedContainer, native::UIElement), windows_core::Error> {
         let (container, shell) = self.pool.borrow_mut().take(RealizedShell::new)?;
         Ok((container, shell.control.cast()?))
     }
@@ -604,6 +660,16 @@ impl RealizedShells {
         element: &native::UIElement,
     ) -> Result<Option<RealizedContainer>, windows_core::Error> {
         self.pool.borrow_mut().recycle(element)
+    }
+
+    /// Empties and returns a container's shell to the pool, if it still has one.
+    pub(super) fn release(&self, container: RealizedContainer) -> windows_core::Result<bool> {
+        let mut pool = self.pool.borrow_mut();
+        let Some(shell) = pool.shells.get(&container) else {
+            return Ok(false);
+        };
+        shell.control.SetContent(None::<&IInspectable>)?;
+        Ok(pool.retire(container))
     }
 
     pub(super) fn set_content(

@@ -617,6 +617,7 @@ impl Planner<'_> {
         };
         let items_changed = previous.items != declared.items;
         let keys_changed = previous.keys.as_ref() != keys.as_ref();
+        let groups_changed = previous.items.groups() != declared.items.groups();
         let source_revision = if keys_changed {
             previous.source_revision.checked_add(1).unwrap()
         } else {
@@ -704,11 +705,12 @@ impl Planner<'_> {
         retained.source_revision = source_revision;
         retained.containers = containers;
         retained.active = active;
-        if keys_changed {
+        if keys_changed || groups_changed {
             self.mutations.push(Mutation::SetVirtualSource {
                 object,
                 keys: Arc::clone(&retained.tokens),
                 source_revision,
+                groups: retained.items.groups().cloned(),
             });
         }
         if (items_changed || keys_changed)
