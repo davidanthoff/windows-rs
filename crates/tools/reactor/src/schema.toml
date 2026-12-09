@@ -675,6 +675,10 @@ name = "CanReorderItems"
 name = "AllowDrop"
 
 [[objects.properties]]
+name = "ItemContainerTransitions"
+adapter = "theme_transitions"
+
+[[objects.properties]]
 name = "SelectedIndex"
 adapter = "selection_index"
 controlled = "SelectionChanged"

@@ -3076,6 +3076,10 @@ impl GeneratedHandle {
             (ObjectType::ListView, PropertyId::AllowDrop) => {
                 (native::UIElement::AllowDropProperty, Conversion::Value)
             }
+            (ObjectType::ListView, PropertyId::ItemContainerTransitions) => (
+                native::ItemsControl::ItemContainerTransitionsProperty,
+                Conversion::Value,
+            ),
             (ObjectType::ListView, PropertyId::SelectedIndex) => {
                 (native::Selector::SelectedIndexProperty, Conversion::Value)
             }
