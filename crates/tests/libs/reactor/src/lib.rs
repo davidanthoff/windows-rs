@@ -16,6 +16,7 @@ mod dialog_theme;
 mod drag;
 mod events;
 mod flyout;
+mod grouped_list;
 mod image;
 mod keyboard;
 mod list;
@@ -326,6 +327,7 @@ pub fn run(fixture: &str) -> windows_core::Result<()> {
         "canvas-root" => App::run_application::<canvas::CanvasRootFixture>(())?,
         "canvas-image" => App::run_component::<canvas_image::CanvasImageFixture>(())?,
         "collection-contracts" => collections::run()?,
+        "grouped-list" => App::run_component::<grouped_list::GroupedListFixture>(())?,
         "collection-live-mutable" => collections::run_live(collections::Source::Mutable)?,
         "collection-live-read-only" => collections::run_live(collections::Source::ReadOnly)?,
         "collection-live-shared" => collections::run_live(collections::Source::Shared)?,

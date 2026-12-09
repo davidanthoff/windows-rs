@@ -12,6 +12,7 @@ mod images;
 mod objects;
 mod relations;
 mod style;
+mod virtual_list;
 mod virtualization;
 mod window;
 
@@ -25,6 +26,7 @@ use images::*;
 use objects::*;
 use relations::*;
 use style::*;
+use virtual_list::*;
 use virtualization::*;
 pub use window::*;
 
@@ -588,6 +590,12 @@ pub struct WinUiAdapter {
     data_text_visibility_key: HSTRING,
     event_queue: Rc<NativeEventQueue>,
     virtual_items: HashMap<ObjectId, NativeVirtualItems>,
+    /// The `GroupHeaders` relation of each `ListView` that has one.
+    group_headers: HashMap<ObjectId, IVector<IInspectable>>,
+    /// Grouped lists whose groups wait for the end of the batch, or for a selection write.
+    pending_groups: HashSet<ObjectId>,
+    /// The container each realized row is shown in, by row.
+    realized_rows: HashMap<ObjectId, RealizedContainer>,
     observations: HashMap<(ObjectId, u64), ObservationSubscription>,
     webview_initializations: Rc<RefCell<HashMap<ObjectId, WebViewInitialization>>>,
     scroll_requests: Rc<RefCell<HashMap<ObjectId, ScrollRequests>>>,
@@ -626,6 +634,9 @@ impl Default for WinUiAdapter {
             data_text_visibility_key: HSTRING::from("TextVisibility"),
             event_queue: Rc::new(NativeEventQueue::default()),
             virtual_items: HashMap::new(),
+            group_headers: HashMap::new(),
+            pending_groups: HashSet::new(),
+            realized_rows: HashMap::new(),
             observations: HashMap::new(),
             webview_initializations: Rc::new(RefCell::new(HashMap::new())),
             scroll_requests: Rc::new(RefCell::new(HashMap::new())),

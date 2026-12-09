@@ -42,16 +42,27 @@ impl SharedWinUiAdapter {
         let mut live_regions = LiveRegionBatch::default();
         for mutation in mutations {
             if let Mutation::SetProperties { object, set, clear } = mutation {
+                // A selection write needs the list's groups as this batch leaves them.
+                state.borrow_mut().sync_groups(Some(*object))?;
                 state
                     .borrow_mut()
                     .record_live_regions(&mut live_regions, *object, set, clear);
                 set_properties(state, *object, set, clear, initializing.remove(object))?;
+                if set
+                    .iter()
+                    .map(|property| property.id)
+                    .chain(clear.iter().copied())
+                    .any(|id| id == PropertyId::AutomationName)
+                {
+                    state.borrow().name_realized_row(*object)?;
+                }
             } else {
                 state
                     .borrow_mut()
                     .apply_mutation(mutation, &mut initializing)?;
             }
         }
+        state.borrow_mut().sync_groups(None)?;
         let state = state.borrow();
         state.raise_live_regions(live_regions)?;
         state.sync_window_title_bars()
@@ -167,25 +178,38 @@ impl WinUiAdapter {
                     object,
                     keys,
                     source_revision,
+                    groups,
                 } => {
-                    if let Some(items) = self.virtual_items.get(object) {
-                        items.reset(keys, *source_revision)?;
+                    if let Some(items) = self.virtual_items.get_mut(object) {
+                        items.reset(keys, groups.as_ref(), *source_revision)?;
                     } else {
-                        let repeater = match self.handles.get(object) {
+                        let items = match self.handles.get(object) {
                             Some(Handle::Generated(GeneratedHandle::ItemsRepeater(repeater))) => {
-                                repeater.clone()
+                                NativeVirtualItems::new(
+                                    &repeater.clone(),
+                                    *object,
+                                    keys,
+                                    *source_revision,
+                                    Rc::clone(&self.event_queue),
+                                )?
+                            }
+                            Some(Handle::Generated(GeneratedHandle::ListView(list))) => {
+                                NativeVirtualItems::for_list(
+                                    &list.value.clone(),
+                                    *object,
+                                    keys,
+                                    groups.as_ref(),
+                                    *source_revision,
+                                    Rc::clone(&self.event_queue),
+                                )?
                             }
                             Some(_) => return Err(WinUiError::InvalidObject(*object)),
                             None => return Err(WinUiError::MissingObject(*object)),
                         };
-                        let items = NativeVirtualItems::new(
-                            &repeater,
-                            *object,
-                            keys,
-                            *source_revision,
-                            Rc::clone(&self.event_queue),
-                        )?;
                         self.virtual_items.insert(*object, items);
+                    }
+                    if groups.is_some() {
+                        self.pending_groups.insert(*object);
                     }
                 }
                 Mutation::Realize {
@@ -201,7 +225,9 @@ impl WinUiAdapter {
                         .get(parent)
                         .ok_or(WinUiError::InvalidObject(*parent))?;
                     items.shells.set_content(*container, Some(&content))?;
+                    items.name_row(*container, &content)?;
                     self.owners.insert(*child, (*parent, *relation));
+                    self.realized_rows.insert(*child, *container);
                 }
                 Mutation::Recycle {
                     parent,
@@ -222,6 +248,7 @@ impl WinUiAdapter {
                             .is_some_and(|(owner, _)| owner == parent)
                     {
                         self.owners.remove(child);
+                        self.realized_rows.remove(child);
                     }
                 }
                 Mutation::Attach {

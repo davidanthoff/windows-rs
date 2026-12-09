@@ -27,8 +27,19 @@ fn virtual_key_indices(keys: &[Key]) -> HashMap<&Key, usize> {
     indices
 }
 
-pub(super) fn retain_virtual_items(declaration: &Declaration) -> Option<Box<RetainedVirtualItems>> {
+/// The relation whose rows this declaration realizes on demand. An object whose kind also has
+/// eager container items, as a `ListView` has its `items`, realizes rows on demand only when it
+/// declares them.
+pub(super) fn declared_virtual_relation(declaration: &Declaration) -> Option<RelationId> {
     let relation = virtual_relation(declaration.kind)?;
+    let optional = relation_contracts(declaration.kind)
+        .iter()
+        .any(|contract| contract.realization == Realization::Container && contract.id != relation);
+    (!optional || declaration.virtual_items.is_some()).then_some(relation)
+}
+
+pub(super) fn retain_virtual_items(declaration: &Declaration) -> Option<Box<RetainedVirtualItems>> {
+    let relation = declared_virtual_relation(declaration)?;
     let declared = declaration
         .virtual_items
         .as_deref()
@@ -617,6 +628,7 @@ impl Planner<'_> {
         };
         let items_changed = previous.items != declared.items;
         let keys_changed = previous.keys.as_ref() != keys.as_ref();
+        let groups_changed = previous.items.groups() != declared.items.groups();
         let source_revision = if keys_changed {
             previous.source_revision.checked_add(1).unwrap()
         } else {
@@ -704,11 +716,12 @@ impl Planner<'_> {
         retained.source_revision = source_revision;
         retained.containers = containers;
         retained.active = active;
-        if keys_changed {
+        if keys_changed || groups_changed {
             self.mutations.push(Mutation::SetVirtualSource {
                 object,
                 keys: Arc::clone(&retained.tokens),
                 source_revision,
+                groups: retained.items.groups().cloned(),
             });
         }
         if (items_changed || keys_changed)

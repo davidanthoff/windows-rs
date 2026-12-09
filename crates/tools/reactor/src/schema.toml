@@ -661,6 +661,7 @@ item = "TreeNode"
 [[objects]]
 name = "ListView"
 enabled = true
+virtual_items = true
 
 [[objects.properties]]
 name = "SelectionMode"
@@ -691,6 +692,24 @@ cardinality = "Many"
 identity = "Keyed"
 realization = "Container"
 item = "DataItem"
+
+[[objects.relations]]
+name = "Rows"
+cardinality = "Many"
+identity = "Keyed"
+realization = "Container"
+
+[[objects.relations]]
+name = "GroupHeaders"
+cardinality = "Many"
+identity = "Keyed"
+handwritten = true
+
+[[objects.relations]]
+name = "Header"
+
+[[objects.relations]]
+name = "Footer"
 
 [[objects.events]]
 name = "SelectionChanged"

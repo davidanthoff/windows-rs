@@ -27,6 +27,7 @@ mod dialog_theme;
 mod drag;
 mod events;
 mod flyout;
+mod grouped_list;
 mod image;
 mod keyboard;
 mod list;

@@ -1634,12 +1634,32 @@ pub(crate) struct Event {
 /// );
 /// let view: View = ItemsRepeater::new().virtual_source(source).into();
 /// ```
+///
+/// A `ListView` also takes a source split into groups, each shown under the matching entry of
+/// `group_headers`:
+///
+/// ```
+/// use windows_reactor::{Key, ListView, TextBlock, VirtualSource, View};
+///
+/// let source = VirtualSource::new(
+///     1,
+///     5,
+///     Key::from,
+///     |index| -> View { TextBlock::new().text(index.to_string()).into() },
+/// )
+/// .groups([2, 3]);
+/// let view: View = ListView::new()
+///     .virtual_source(source)
+///     .group_headers((TextBlock::new().text("First"), TextBlock::new().text("Second")))
+///     .into();
+/// ```
 #[derive(Clone)]
 pub struct VirtualSource {
     pub(crate) key_revision: u64,
     pub(crate) len: usize,
     pub(crate) key: Rc<dyn Fn(usize) -> Key>,
     pub(crate) view: Rc<dyn Fn(usize) -> View>,
+    pub(crate) groups: Option<Arc<[usize]>>,
 }
 
 impl VirtualSource {
@@ -1655,7 +1675,28 @@ impl VirtualSource {
             len,
             key: Rc::new(move |index| key(index).into()),
             view: Rc::new(move |index| view(index).into()),
+            groups: None,
         }
+    }
+
+    /// Splits the items into consecutive groups of these lengths, in order. A `ListView` shows
+    /// each group under the `group_headers` entry at the same position; the lengths must add up to
+    /// `len`, with one length per header. Indexes, such as the selected index, still count the
+    /// items across all groups. An `ItemsRepeater` does not group its items.
+    pub fn groups(mut self, lengths: impl IntoIterator<Item = usize>) -> Self {
+        let lengths: Arc<[usize]> = lengths.into_iter().collect();
+        assert_eq!(
+            lengths.iter().sum::<usize>(),
+            self.len,
+            "group lengths must add up to the source length"
+        );
+        self.groups = Some(lengths);
+        self
+    }
+
+    /// The group lengths given to [`VirtualSource::groups`], if any.
+    pub fn group_lengths(&self) -> Option<&[usize]> {
+        self.groups.as_deref()
     }
 
     pub fn len(&self) -> usize {
@@ -1677,6 +1718,7 @@ impl fmt::Debug for VirtualSource {
             .debug_struct("VirtualSource")
             .field("key_revision", &self.key_revision)
             .field("len", &self.len)
+            .field("groups", &self.groups)
             .finish_non_exhaustive()
     }
 }
@@ -1685,6 +1727,7 @@ impl PartialEq for VirtualSource {
     fn eq(&self, other: &Self) -> bool {
         self.key_revision == other.key_revision
             && self.len == other.len
+            && self.groups == other.groups
             && Rc::ptr_eq(&self.key, &other.key)
             && Rc::ptr_eq(&self.view, &other.view)
     }
@@ -1728,6 +1771,13 @@ impl VirtualItems {
         match self {
             Self::Eager(items) => items.get(index).map(|(_, view)| view.clone()),
             Self::Lazy(source) => (index < source.len).then(|| (source.view)(index)),
+        }
+    }
+
+    pub(crate) fn groups(&self) -> Option<&Arc<[usize]>> {
+        match self {
+            Self::Eager(_) => None,
+            Self::Lazy(source) => source.groups.as_ref(),
         }
     }
 }

@@ -700,6 +700,7 @@ fn emit_owned_collection(
         for relation in &object.relations {
             if relation.realization != Realization::Owned
                 || relation.cardinality != Cardinality::Many
+                || relation.handwritten
             {
                 continue;
             }

@@ -1,15 +1,22 @@
 use super::*;
 
 impl Planner<'_> {
+    fn is_virtual_relation(&self, object: ObjectId, relation: RelationId) -> bool {
+        self.retained
+            .get(object)
+            .unwrap()
+            .virtual_items
+            .as_ref()
+            .is_some_and(|items| items.relation == relation)
+    }
+
     pub(super) fn mount_relation(
         &mut self,
         object: ObjectId,
         declaration: &Declaration,
         contract: &RelationContract,
     ) {
-        if contract.realization == Realization::Container
-            && self.retained.get(object).unwrap().virtual_items.is_some()
-        {
+        if self.is_virtual_relation(object, contract.id) {
             return;
         }
         let relation = declaration
@@ -79,7 +86,13 @@ impl Planner<'_> {
             .find(|property| property.id == contract.property);
         let (set, clear): (Rc<[Property]>, Rc<[PropertyId]>) = match declared {
             Some(declared) if items_changed || Some(declared) != previous => {
+                let virtual_rows = self
+                    .retained
+                    .get(object)
+                    .and_then(|retained| retained.virtual_items.as_ref())
+                    .map(|items| items.keys.len());
                 let len = match contract.items {
+                    IndexItems::Relation(_) if let Some(rows) = virtual_rows => rows,
                     IndexItems::Relation(relation) => self
                         .retained
                         .children(object, relation)
@@ -126,9 +139,7 @@ impl Planner<'_> {
         declaration: &Declaration,
         contract: &RelationContract,
     ) {
-        if contract.realization == Realization::Container
-            && self.retained.get(object).unwrap().virtual_items.is_some()
-        {
+        if self.is_virtual_relation(object, contract.id) {
             return;
         }
         let relation = declaration

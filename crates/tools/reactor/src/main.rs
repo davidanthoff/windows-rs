@@ -618,8 +618,18 @@ struct Relation {
     realization: Realization,
     method: Option<String>,
     item: Option<String>,
+    /// A relation the WinUI adapter realizes by hand, with no native collection behind it.
+    #[serde(default)]
+    handwritten: bool,
     #[serde(skip)]
     native_collection: Option<NativeCollection>,
+}
+
+impl Relation {
+    /// The relation whose children a `virtual_items` object realizes lazily.
+    fn is_virtual(&self) -> bool {
+        self.realization == Realization::Container && self.child == ObjectCategory::Visual
+    }
 }
 
 #[derive(Clone, Deserialize)]
@@ -841,7 +851,7 @@ fn normalize_schema(schema: &mut Schema, metadata: &tool_reactor_metadata::Metad
         }
 
         for relation in &mut object.relations {
-            if relation.realization != Realization::Owned {
+            if relation.realization != Realization::Owned || relation.handwritten {
                 continue;
             }
             let native = relation.native.as_deref().unwrap_or(&relation.name);
@@ -1778,12 +1788,14 @@ fn generate_declarations(
             let relation = object
                 .relations
                 .iter()
-                .find(|relation| relation.realization == Realization::Container)
+                .find(|relation| relation.is_virtual())
                 .unwrap();
+            let plural = snake_case(&relation.name);
+            let singular = plural.strip_suffix('s').unwrap_or(&plural);
             output.push_str(&format!(
-                "                pub fn item(mut self, key: impl Into<Key>, visual: impl Into<View>) -> Self {{\n\
+                "                pub fn {singular}(mut self, key: impl Into<Key>, visual: impl Into<View>) -> Self {{\n\
                 self.0 = self.0.virtual_item(RelationId::{}, keyed(key, visual));\nself\n}}\n\
-                 pub fn items(mut self, items: impl IntoIterator<Item = KeyedView>) -> Self {{\n\
+                 pub fn {plural}(mut self, items: impl IntoIterator<Item = KeyedView>) -> Self {{\n\
                  self.0 = self.0.virtual_items(RelationId::{}, \
                  VirtualItems::eager(items));\nself\n}}\n\
                  pub fn virtual_source(mut self, source: VirtualSource) -> Self {{\n\
@@ -1794,7 +1806,7 @@ fn generate_declarations(
         }
 
         for relation in &object.relations {
-            if object.virtual_items && relation.realization == Realization::Container {
+            if object.virtual_items && relation.is_virtual() {
                 continue;
             }
             let method = relation

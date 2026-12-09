@@ -114,6 +114,8 @@ pub enum Mutation {
         object: ObjectId,
         keys: Arc<Vec<u64>>,
         source_revision: u64,
+        /// Consecutive group lengths for a grouped `ListView`.
+        groups: Option<Arc<[usize]>>,
     },
     Realize {
         parent: ObjectId,

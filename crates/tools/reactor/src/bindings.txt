@@ -64,6 +64,7 @@ Microsoft::UI::Xaml::Controls::FontIconSource::CreateInstance
 Microsoft::UI::Xaml::Controls::Grid::CreateInstance
 Microsoft::UI::Xaml::Controls::GridView::CreateInstance
 Microsoft::UI::Xaml::Controls::GridViewItem::CreateInstance
+Microsoft::UI::Xaml::Controls::GroupStyle::{}
 Microsoft::UI::Xaml::Controls::HyperlinkButton::CreateInstance
 Microsoft::UI::Xaml::Controls::IAppBarButton::{put_Icon, put_Label}
 Microsoft::UI::Xaml::Controls::IAutoSuggestBox::{add_SuggestionChosen, add_TextChanged, get_Text, put_Header, put_Text, remove_SuggestionChosen, remove_TextChanged}
@@ -84,6 +85,7 @@ Microsoft::UI::Xaml::Controls::IColumnDefinition::{put_MaxWidth, put_MinWidth, p
 Microsoft::UI::Xaml::Controls::IComboBox::put_Header
 Microsoft::UI::Xaml::Controls::ICommandBar::{get_PrimaryCommands, get_SecondaryCommands}
 Microsoft::UI::Xaml::Controls::ICommandBarFlyout::{get_PrimaryCommands, get_SecondaryCommands}
+Microsoft::UI::Xaml::Controls::IContainerContentChangingEventArgs::{get_InRecycleQueue, get_Item, get_ItemContainer, put_Handled}
 Microsoft::UI::Xaml::Controls::IContentControl::put_Content
 Microsoft::UI::Xaml::Controls::IContentDialog::{add_Closed, Hide, remove_Closed, ShowAsync}
 Microsoft::UI::Xaml::Controls::IContentDialogClosedEventArgs::get_Result
@@ -101,10 +103,10 @@ Microsoft::UI::Xaml::Controls::IImageIconSource::put_ImageSource
 Microsoft::UI::Xaml::Controls::IInfoBar::{add_Closed, get_IsOpen, remove_Closed}
 Microsoft::UI::Xaml::Controls::IInfoBarClosedEventArgs::get_Reason
 Microsoft::UI::Xaml::Controls::IItemContainer::get_IsSelected
-Microsoft::UI::Xaml::Controls::IItemsControl::{get_Items, put_ItemTemplate}
+Microsoft::UI::Xaml::Controls::IItemsControl::{get_GroupStyle, get_Items, put_ItemTemplate, put_ItemsSource}
 Microsoft::UI::Xaml::Controls::IItemsRepeater::{put_ItemsSource, put_ItemTemplate}
 Microsoft::UI::Xaml::Controls::IKeyIndexMapping::{}
-Microsoft::UI::Xaml::Controls::IListViewBase::{add_DragItemsCompleted, remove_DragItemsCompleted}
+Microsoft::UI::Xaml::Controls::IListViewBase::{add_ContainerContentChanging, add_DragItemsCompleted, put_Footer, put_Header, remove_ContainerContentChanging, remove_DragItemsCompleted}
 Microsoft::UI::Xaml::Controls::Image::CreateInstance
 Microsoft::UI::Xaml::Controls::ImageIcon::CreateInstance
 Microsoft::UI::Xaml::Controls::ImageIconSource::CreateInstance
@@ -187,7 +189,7 @@ Microsoft::UI::Xaml::Controls::Primitives::IButtonBase::{add_Click, remove_Click
 Microsoft::UI::Xaml::Controls::Primitives::IFlyoutBase::{add_Closed, Hide, put_Placement, put_ShouldConstrainToRootBounds, put_XamlRoot, remove_Closed, ShowAt}
 Microsoft::UI::Xaml::Controls::Primitives::IRangeBase::{add_ValueChanged, get_Value, remove_ValueChanged}
 Microsoft::UI::Xaml::Controls::Primitives::IRangeBaseValueChangedEventArgs::get_NewValue
-Microsoft::UI::Xaml::Controls::Primitives::ISelector::{add_SelectionChanged, get_SelectedIndex, get_SelectedItem, put_SelectedItem, remove_SelectionChanged}
+Microsoft::UI::Xaml::Controls::Primitives::ISelector::{add_SelectionChanged, get_SelectedIndex, get_SelectedItem, put_IsSynchronizedWithCurrentItem, put_SelectedItem, remove_SelectionChanged}
 Microsoft::UI::Xaml::Controls::Primitives::ISelectorItem::get_IsSelected
 Microsoft::UI::Xaml::Controls::Primitives::IToggleButton::{add_Checked, add_Unchecked, get_IsChecked, remove_Checked, remove_Unchecked}
 Microsoft::UI::Xaml::Controls::Primitives::PlacementMode::{Bottom, Left, Mouse, Right, Top}
@@ -258,7 +260,7 @@ Microsoft::UI::Xaml::Hosting::IDesktopWindowXamlSource2::put_ShouldConstrainPopu
 Microsoft::UI::Xaml::IApplication::get_Resources
 Microsoft::UI::Xaml::IApplication3::put_DispatcherShutdownMode
 Microsoft::UI::Xaml::IApplicationOverrides::{}
-Microsoft::UI::Xaml::IDependencyObject::{ClearValue, RegisterPropertyChangedCallback, SetValue, UnregisterPropertyChangedCallback}
+Microsoft::UI::Xaml::IDependencyObject::{ClearValue, GetValue, RegisterPropertyChangedCallback, SetValue, UnregisterPropertyChangedCallback}
 Microsoft::UI::Xaml::IDragEventArgs::{get_DataView, get_DragUIOverride, GetDeferral, put_AcceptedOperation}
 Microsoft::UI::Xaml::IDragOperationDeferral::Complete
 Microsoft::UI::Xaml::IDragUIOverride::{put_Caption, put_IsCaptionVisible}
@@ -358,6 +360,8 @@ Microsoft::UI::Xaml::IXamlRoot::{add_Changed, get_RasterizationScale, remove_Cha
 Microsoft::UI::Xaml::Markup::IXamlMetadataProvider
 Microsoft::UI::Xaml::Markup::IXamlType::{}
 Microsoft::UI::Xaml::Markup::XamlBindingHelper::ConvertValue
+Microsoft::UI::Xaml::Data::CollectionViewSource::{}
+Microsoft::UI::Xaml::Data::ICollectionViewSource::{get_View, put_Source}
 Microsoft::UI::Xaml::Markup::XamlReader::Load
 Microsoft::UI::Xaml::Media::Animation::AddDeleteThemeTransition::CreateInstance
 Microsoft::UI::Xaml::Media::Animation::ContentThemeTransition::CreateInstance

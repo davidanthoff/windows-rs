@@ -88,6 +88,7 @@ impl WinUiAdapter {
         ) {
             return Err(WinUiError::InvalidObject(child));
         }
+        self.change_group_headers(parent, relation)?;
         let selection = selection_for_relation(self.kind(parent)?, relation);
         let selected = selection
             .map(|selection| self.read_selected_item(parent, selection))
@@ -156,6 +157,7 @@ impl WinUiAdapter {
         if self.owners.get(&child) != Some(&(parent, relation)) {
             return Err(WinUiError::ChildNotFound(child));
         }
+        self.change_group_headers(parent, relation)?;
         let selection = selection_for_relation(self.kind(parent)?, relation);
         let selected = selection
             .map(|selection| self.read_selected_item(parent, selection))
@@ -212,6 +214,7 @@ impl WinUiAdapter {
         moves: &[Move],
         children: &[ObjectId],
     ) -> Result<(), WinUiError> {
+        self.change_group_headers(parent, relation)?;
         let selection = selection_for_relation(self.kind(parent)?, relation);
         let mut selected = selection
             .map(|selection| self.read_selected_item(parent, selection))
@@ -507,11 +510,72 @@ impl WinUiAdapter {
         }
     }
 
+    /// Keeps a `ListView`'s group headers, which its grouped source presents at the end of the
+    /// batch. A change to them regroups the list.
+    fn change_group_headers(
+        &mut self,
+        parent: ObjectId,
+        relation: RelationId,
+    ) -> Result<(), WinUiError> {
+        if relation != RelationId::GroupHeaders {
+            return Ok(());
+        }
+        if let hash_map::Entry::Vacant(entry) = self.group_headers.entry(parent) {
+            entry.insert(IVector::from_marshaled(Vec::new())?);
+        }
+        self.pending_groups.insert(parent);
+        Ok(())
+    }
+
+    /// Names the list item that shows `row`, a realized row whose automation name changed.
+    pub(super) fn name_realized_row(&self, row: ObjectId) -> Result<(), WinUiError> {
+        let (Some(container), Some((parent, _))) =
+            (self.realized_rows.get(&row), self.owners.get(&row))
+        else {
+            return Ok(());
+        };
+        if let Some(items) = self.virtual_items.get(parent) {
+            items.name_row(*container, &self.ui_element(row)?)?;
+        }
+        Ok(())
+    }
+
+    /// Presents the batch's group headers and keys in grouped lists: one list before a property
+    /// write, or every pending list at the end of the batch.
+    pub(super) fn sync_groups(&mut self, object: Option<ObjectId>) -> Result<(), WinUiError> {
+        let pending: Vec<ObjectId> = match object {
+            Some(object) => self.pending_groups.take(&object).into_iter().collect(),
+            None => self.pending_groups.drain().collect(),
+        };
+        for object in pending {
+            let headers = match self.group_headers.get(&object) {
+                Some(headers) => (0..headers.Size()?)
+                    .map(|index| Ok(headers.GetAt(index)?.cast::<native::UIElement>()?))
+                    .collect::<Result<Vec<_>, WinUiError>>()?,
+                None => Vec::new(),
+            };
+            if let Some(items) = self.virtual_items.get_mut(&object)
+                && items.is_grouped_list()
+            {
+                items.sync_groups(&headers)?;
+            }
+        }
+        Ok(())
+    }
+
     pub(super) fn owned_collection(
         &self,
         object: ObjectId,
         relation: RelationId,
     ) -> Result<GeneratedCollection, WinUiError> {
+        if relation == RelationId::GroupHeaders {
+            return self
+                .group_headers
+                .get(&object)
+                .cloned()
+                .map(GeneratedCollection::Inspectable)
+                .ok_or(WinUiError::InvalidObject(object));
+        }
         match self
             .handles
             .get(&object)
