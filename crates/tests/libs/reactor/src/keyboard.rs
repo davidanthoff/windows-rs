@@ -7,6 +7,7 @@ pub(super) struct KeyboardFixture {
     characters: Vec<u16>,
     shifted: Vec<InputModifiers>,
     accelerators: Vec<u32>,
+    in_text: Vec<bool>,
 }
 
 #[derive(Clone, Copy)]
@@ -15,6 +16,7 @@ pub(super) enum Message {
     Character(CharacterEventInfo),
     Shifted(InputModifiers),
     Accelerator(u32),
+    InText(bool),
     Replace,
 }
 
@@ -30,6 +32,7 @@ impl Component for KeyboardFixture {
             characters: Vec::new(),
             shifted: Vec::new(),
             accelerators: Vec::new(),
+            in_text: Vec::new(),
         }
     }
 
@@ -57,6 +60,7 @@ impl Component for KeyboardFixture {
             }
             Message::Shifted(modifiers) => self.shifted.push(modifiers),
             Message::Accelerator(generation) => self.accelerators.push(generation),
+            Message::InText(in_text) => self.in_text.push(in_text),
             Message::Replace => self.generation += 1,
         }
     }
@@ -68,6 +72,7 @@ impl Component for KeyboardFixture {
         let child_sender = context.sender();
         let shifted_sender = context.sender();
         let character_sender = context.sender();
+        let text_sender = context.sender();
         let input = Border::new()
             .on_preview_key_down(RoutedCallback::new(move |info: KeyEventInfo| {
                 if info.key == VirtualKey::SPACE && info.modifiers == InputModifiers::CONTROL {
@@ -106,6 +111,27 @@ impl Component for KeyboardFixture {
                     }))
                     .content(TextBlock::new().text("Keyboard target")),
             );
+        // Whether a key on its way to a text box says so, seen before the box gets it.
+        let text = Border::new()
+            .on_preview_key_down(RoutedCallback::new(move |info: KeyEventInfo| {
+                if info.key == VirtualKey::SPACE && info.modifiers == InputModifiers::NONE {
+                    assert!(text_sender.send(Message::InText(info.in_text_input)));
+                }
+                false
+            }))
+            .content(
+                StackPanel::new().spacing(8.0).children((
+                    TextBox::new()
+                        .automation_id("text")
+                        .automation_name("Text input"),
+                    Border::new()
+                        .automation_id("plain")
+                        .automation_name("Plain input")
+                        .is_tab_stop(true)
+                        .padding(12.0)
+                        .content(TextBlock::new().text("Plain target")),
+                )),
+            );
         context.window_title("Reactor UI fixture: keyboard");
         context.window_visuals(WindowVisuals::new().client_size(500.0, 400.0));
         Grid::new()
@@ -119,6 +145,10 @@ impl Component for KeyboardFixture {
                 .spacing(12.0)
                 .children((
                     input,
+                    text,
+                    TextBlock::new()
+                        .automation_id("in_text")
+                        .text(format!("In text {:?}", self.in_text)),
                     TextBlock::new()
                         .automation_id("keys")
                         .text(format!("Preview {}; child {}", self.preview, self.child)),

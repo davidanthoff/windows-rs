@@ -371,7 +371,16 @@ impl WinUiAdapter {
             original_key: VirtualKey(args.OriginalKey()?.0 as u32),
             status: Self::physical_key_status(args.KeyStatus()?),
             modifiers: Self::input_modifiers()?,
+            in_text_input: Self::in_text_input(args)?,
         })
+    }
+
+    /// Whether the key's original source is a box that takes text.
+    fn in_text_input(args: &native::KeyRoutedEventArgs) -> Result<bool, WinUiError> {
+        let source = args.cast::<native::RoutedEventArgs>()?.OriginalSource()?;
+        Ok(source.cast::<native::TextBox>().is_ok()
+            || source.cast::<native::PasswordBox>().is_ok()
+            || source.cast::<native::RichEditBox>().is_ok())
     }
 
     pub(super) fn character_event_info(

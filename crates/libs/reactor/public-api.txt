@@ -2137,6 +2137,7 @@ pub struct windows_reactor::KeyAccelerators(_)
 impl windows_reactor::KeyAccelerators
 pub fn windows_reactor::KeyAccelerators::new(impl core::iter::traits::collect::IntoIterator<Item = windows_reactor::KeyAccelerator>) -> Self
 pub struct windows_reactor::KeyEventInfo
+pub windows_reactor::KeyEventInfo::in_text_input: bool
 pub windows_reactor::KeyEventInfo::key: windows_reactor::VirtualKey
 pub windows_reactor::KeyEventInfo::modifiers: windows_reactor::InputModifiers
 pub windows_reactor::KeyEventInfo::original_key: windows_reactor::VirtualKey

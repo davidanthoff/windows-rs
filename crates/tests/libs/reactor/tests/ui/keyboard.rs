@@ -40,3 +40,13 @@ fn keyboard_routing_and_accelerator_callback_replacement() -> Result<()> {
         )
     })
 }
+
+#[test]
+fn keyboard_key_says_whether_it_goes_to_a_text_box() -> Result<()> {
+    process::run("keyboard", |ui| {
+        ui.press_keys("text", &[VK_SPACE])?;
+        ui.name("in_text", "In text [true]")?;
+        ui.press_keys("plain", &[VK_SPACE])?;
+        ui.name("in_text", "In text [true, false]")
+    })
+}
