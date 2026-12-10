@@ -1356,6 +1356,11 @@ pub struct KeyEventInfo {
     pub original_key: VirtualKey,
     pub status: PhysicalKeyStatus,
     pub modifiers: InputModifiers,
+    /// Whether the key goes to a box that takes text: a `TextBox` (also the one inside an
+    /// `AutoSuggestBox`, `NumberBox` or editable `ComboBox`), a `PasswordBox` or a
+    /// `RichEditBox`. A window's own shortcuts can leave such keys to the box, even in
+    /// `on_preview_key_down`, which sees them before the box does.
+    pub in_text_input: bool,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
